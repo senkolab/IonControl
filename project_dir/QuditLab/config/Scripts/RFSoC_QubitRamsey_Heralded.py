@@ -146,7 +146,7 @@ def findPiTime_withfit_plotPD(f_offset,f_upper,stop_time,start_time, time_step, 
         fluor_ave = []
         pulse_time_list = []
         file_names_list = []
-        #createTrace('Qudit Ramsey ket 0 population', 'Scan Data', xLabel=f'Pulse Time (us)')
+        createTrace('Qudit Ramsey ket 0 population', 'Scan Data', xLabel=f'Pulse Time (us)')
         if scriptIsStopped():
             break
 
@@ -356,9 +356,9 @@ def findPiTime_withfit_plotPD(f_offset,f_upper,stop_time,start_time, time_step, 
             fluor_ave.append(PD)
             pulse_time_list.append(int(10*phase_index))
     
-            #plotPoint(phase_index, PD,'Qudit Ramsey ket 0 population', plotStyle=2)
+            plotPoint(phase_index, PD,'Qudit Ramsey ket 0 population', plotStyle=2)
         
-        #closeTrace('Qudit Ramsey ket 0 population')
+        closeTrace('Qudit Ramsey ket 0 population')
         freq_string = str(round(set_freq[0],3)).replace('.','p')
         combined_data = zip(pulse_time_list,fluor_ave)
         filename = f'Z:\\Lab Data\\Qudit_Ramsey_raw_data\\Raw_data_PD\\\Ramsey_qubit_[{probe_trans[0][0]},{probe_trans[0][1]},{probe_trans[0][2]}]_WaitTime{wait_time}us_{dt_string}.txt'
