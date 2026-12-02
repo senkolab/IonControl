@@ -42,8 +42,8 @@ centre_freq = list(Get_1762_EOM_Freqs_an1an2(target_transition,f_offset,f_upper)
 #centre_freq = 604.5756 + 1.139
 #centre_freq = 610.65
 #centre_freq = centre_freq 
-freq_step = 0.003
-freq_range_factor = 9
+freq_step = 0.004
+freq_range_factor = 20
 threshold = 10
 
 SetPulseTime = 34 #us
