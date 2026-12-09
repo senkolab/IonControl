@@ -5,8 +5,8 @@ comm_voltage = 0#0.472
 
 
 #1762nm Coupling Co-ords for MMC
-Push_Vertical_Down = -0.057
-Push_Vertical_Up = 0.057
+Push_Vertical_Down = -0.05
+Push_Vertical_Up = 0.05
 
 # Camera Position Co-ords fpor MMC (increase up to push it up)
 Push_Horizontal_Up = 0.075

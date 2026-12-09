@@ -75,7 +75,7 @@ frequency_overrides_mhz = {
 }
 pi_time_overrides_us = {
     #('S', 2, 1, 'S', 1, 1): 20,
-    ('S', 2, 2, 'S', 1, 1): 21,
+    ('S', 2, 2, 'S', 1, 1): 24,
 }
 
 do_pi_time_calibration = True

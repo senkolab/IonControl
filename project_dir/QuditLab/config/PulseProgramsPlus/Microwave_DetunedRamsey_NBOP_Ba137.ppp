@@ -1,7 +1,5 @@
 ###########################################################################
-#
 #  pulse a number of times for script - trapping Ba138 and other even isotopes
-#
 
 # masks and shutters
 shutter ShutterInitialization
@@ -20,21 +18,18 @@ masked_shutter Just650Laser
 masked_shutter Shutter614nm
 masked_shutter F1MechShutter
 masked_shutter Mechanical_shutter_493nm
-#masked_shutter test
-
-
+masked_shutter RamanAOM1
 
 #counter
 counter PMT
 counter Herald
 
 # times
-#parameter test
 parameter PulseTime
 parameter MicrowavePulseTime
 parameter MicrowaveWaitTime
 parameter InitPulseTime
-parameter GeneralWaitTime 
+parameter GeneralWaitTime
 parameter RepumpTime
 parameter RepumpTimeInit
 parameter PMTIntTime
@@ -51,6 +46,7 @@ parameter DCrystalWait
 parameter MechShutter614Wait
 parameter F1MechShutterWait
 parameter LineTrigWait
+
 # control parameters
 parameter DummyVar
 parameter DummyAWGTableLen
@@ -60,16 +56,16 @@ parameter CoolCycleNumTwo
 parameter CoolPulseStep
 parameter InitReps
 parameter F1PumpReps
+parameter RamanWaitGate
 
-#variables
+#v ariables
 var ExperimentCount
 var Repetitions
-
 var CoolCycle
 var CoolTime
 var TriggerCondition = 0b00000001
 
-# excitcodes
+# exitcodes
 exitcode endLabel = 0xffffffffffffffff
 
 set_shutter(ShutterInitialization)
@@ -84,7 +80,6 @@ def init_pulse_shelving():
 
 def pulse_shelving():
     set_shutter(AWGTrigger)
-    #update(GeneralWaitTime)
     set_shutter(ShelvingLaser)
     update(PulseTime)
     set_inv_shutter(ShelvingLaser)
@@ -97,16 +92,12 @@ def pulse_Microwave():
     update()
 
 def Microwave_Ramsey():
-    set_shutter(MicrowaveSwitch)
-    update(MicrowavePulseTime)
-    set_inv_shutter(MicrowaveSwitch)
-
-    update(MicrowaveWaitTime)    
-
-    set_shutter(MicrowaveSwitch)
-    update(MicrowavePulseTime)
-    set_inv_shutter(MicrowaveSwitch)
-    update()
+    pulse_Microwave()
+    if RamanWaitGate>0:
+        set_shutter(RamanAOM1)
+    update(MicrowaveWaitTime)
+    set_inv_shutter(RamanAOM1)
+    pulse_Microwave()
 
 def AWG_event_trigger():
     set_shutter(AWGTrigger)
@@ -254,27 +245,27 @@ while not pipe_empty():
 
         set_inv_shutter(Mechanical_shutter_493nm)
         update(MechShutter614Wait)
-        
+
         if LineTriggerBool>0:
             wait_trigger(TriggerCondition)
             update(LineTrigWait)
 
-        Microwave_Ramsey()  
+        Microwave_Ramsey()
 
         pulse_shelving()
         set_shutter(Mechanical_shutter_493nm)
         update(MechShutter614Wait)
-      
+
         turn_on_fluorescence()
         get_PMT_count()
         turn_off_fluorescence()
-        
+
         # close the pulse for AWG Trigger from pulse shelving
         set_inv_shutter(AWGTrigger)
         update(GeneralWaitTime)
 
         AWG_event_trigger()
         ExperimentCount = ExperimentCount + 1
-    
 
-exit( endLabel )
+
+exit(endLabel)
