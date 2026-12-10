@@ -2,7 +2,7 @@
 
 From another script:
     from Functions_AblationMotorControl import move_to_location
-    move_to_location(7.12, 6.07, x_serial="27253859", y_serial="27255860")
+    move_to_location(7.12, 6.07, x_serial="27255859", y_serial="27255860")
 """
 
 import math
@@ -20,22 +20,23 @@ REQUIRED_KINESIS_DLLS = (
     "Thorlabs.MotionControl.KCube.DCServoCLI.dll",
 )
 SERIALS = {
-    "X": "PASTE_8_DIGIT_SERIAL_FOR_MAP_X_7.xx",
-    "Y": "PASTE_8_DIGIT_SERIAL_FOR_MAP_Y_6.xx",
+    "X": "27255859",
+    "Y": "27255860",
 }
 TRAVEL_MM = 12.0  # Z812 actuator travel; this is not the mirror angle.
 
-# The active x_data (6.xx) and y_data (7.xx) in the supplied map script were
-# fitted with that script's centered rotation and de-warping transformation.
-# Map X is source y_data; map Y is source x_data. The fit values below use
-# exactly those 22 paired samples, including the [::-1] on both arrays.
-MAP_DATE = "2026-09-01_21"
-RAW_X_CENTER = 6.132636363636363  # source x_data / plotted map Y
-RAW_Y_CENTER = 7.140113636363637  # source y_data / plotted map X
-FIT_B = 2.856083421527065
-FIT_C = -2.8442773551192535e-8
-FIT_THETA = -1.019993411878558
-FIT_RADIUS = 0.077780320263169
+# Target outline: 2026-09-22 kinesis64 map (28 edge points), fitted with a five-parameter
+# ellipse (free center) on (servo Y, servo X) points, matching the swapped axes below.
+# The ellipse has no shear term, so FIT_C = 0. Fitted 2026-11-24.
+# The previous values were the 2026-09-01 kinesis32 map, which allowed 11 of the 28 kinesis64
+# edge points.
+MAP_DATE = "2026-09-22"
+RAW_X_CENTER = 6.043636472726486  # servo Y center (map Y)
+RAW_Y_CENTER = 7.094079067318467  # servo X center (map X)
+FIT_B = 3.267005336907865
+FIT_C = 0.0
+FIT_THETA = -0.9573087638017195
+FIT_RADIUS = 0.07230412082038529
 EDGE_MARGIN_FRACTION = 0.10  # Keep 10% of the fitted radius inside the edge.
 
 
@@ -81,9 +82,7 @@ def find_kinesis_dir():
         if name in checked:
             continue
         checked.append(name)
-        if candidate.is_dir() and all(
-            (candidate / dll).is_file() for dll in REQUIRED_KINESIS_DLLS
-        ):
+        if candidate.is_dir() and all((candidate / dll).is_file() for dll in REQUIRED_KINESIS_DLLS):
             return candidate
 
     raise RuntimeError(
@@ -160,9 +159,7 @@ def connected_motor(serial, DeviceConfiguration, KCubeDCServo):
             raise RuntimeError(f"Settings did not initialize for {serial}")
 
         # Initialize the converter used by Position and MoveTo for millimetres.
-        config = motor.LoadMotorConfiguration(
-            serial, DeviceConfiguration.DeviceSettingsUseOptionType.UseFileSettings
-        )
+        config = motor.LoadMotorConfiguration(serial, DeviceConfiguration.DeviceSettingsUseOptionType.UseFileSettings)
         motor.StartPolling(250)
         polling = True
         time.sleep(0.3)
@@ -184,10 +181,7 @@ def _plan_segment(start, end):
             moves = []
             valid = True
             for step in range(1, subdivisions + 1):
-                waypoint = {
-                    axis: start[axis] + (end[axis] - start[axis]) * step / subdivisions
-                    for axis in ("X", "Y")
-                }
+                waypoint = {axis: start[axis] + (end[axis] - start[axis]) * step / subdivisions for axis in ("X", "Y")}
                 for axis in order:
                     if abs(waypoint[axis] - position[axis]) < 1e-10:
                         continue
@@ -259,9 +253,7 @@ def move_to_location(
     with ExitStack() as stack:
         motors = {}
         for axis in ("X", "Y"):
-            motor, stage = stack.enter_context(
-                connected_motor(serials[axis], DeviceConfiguration, KCubeDCServo)
-            )
+            motor, stage = stack.enter_context(connected_motor(serials[axis], DeviceConfiguration, KCubeDCServo))
             if "Z812" not in stage.upper():
                 raise RuntimeError(f"{axis} is configured as {stage!r}, not Z812")
             if not motor.Status.IsHomed:
@@ -269,16 +261,12 @@ def move_to_location(
             motors[axis] = motor
 
         def read_position():
-            return {
-                axis: float(Decimal.ToDouble(motors[axis].Position))
-                for axis in ("X", "Y")
-            }
+            return {axis: float(Decimal.ToDouble(motors[axis].Position)) for axis in ("X", "Y")}
 
         current = read_position()
         if not inside_target(current["X"], current["Y"]):
             raise RuntimeError(
-                f"Current X={current['X']:.5f}, Y={current['Y']:.5f} "
-                "is outside the target; move refused"
+                f"Current X={current['X']:.5f}, Y={current['Y']:.5f} is outside the target; move refused"
             )
         planned = _plan_moves(current, {"X": x_mm, "Y": y_mm})
         for axis, goal in planned:
@@ -287,9 +275,7 @@ def move_to_location(
             current = read_position()
             proposed = current.copy()
             proposed[axis] = goal
-            if not inside_target(current["X"], current["Y"]) or not inside_target(
-                proposed["X"], proposed["Y"]
-            ):
+            if not inside_target(current["X"], current["Y"]) or not inside_target(proposed["X"], proposed["Y"]):
                 raise RuntimeError("Motor position changed; next move would leave the target")
             motors[axis].MoveTo(Decimal(goal), 60000)
             current = read_position()
@@ -297,4 +283,78 @@ def move_to_location(
                 raise RuntimeError("Reported motor position moved outside the target")
         return current["X"], current["Y"]
 
+@contextmanager
+def open_motors(*, x_serial=None, y_serial=None):
+    """Connect both motors once and yield move(x_mm, y_mm), which makes the same checks and moves as
+    move_to_location but does not reconnect each time. Both controllers disconnect when the block ends.
+
+    From another script:
+        with open_motors(x_serial="27255859", y_serial="27255860") as move:
+            move(7.12, 6.07)
+            move(7.13, 6.07)
+    """
+    serials = {
+        "X": serial_for("X", x_serial),
+        "Y": serial_for("Y", y_serial),
+    }
+    if serials["X"] == serials["Y"]:
+        raise ValueError("X and Y must have different controller serial numbers")
+
+    dll_directory, Decimal, DeviceManagerCLI, DeviceConfiguration, KCubeDCServo = load_kinesis()
+    DeviceManagerCLI.BuildDeviceList()
+    found = {str(serial) for serial in DeviceManagerCLI.GetDeviceList()}
+    missing = [f"{axis} ({serial})" for axis, serial in serials.items() if serial not in found]
+    if missing:
+        raise RuntimeError(
+            "Not detected: "
+            + ", ".join(missing)
+            + ". Kinesis detected: "
+            + (", ".join(sorted(found)) if found else "no devices")
+        )
+
+    with ExitStack() as stack:
+        motors = {}
+        for axis in ("X", "Y"):
+            motor, stage = stack.enter_context(connected_motor(serials[axis], DeviceConfiguration, KCubeDCServo))
+            if "Z812" not in stage.upper():
+                raise RuntimeError(f"{axis} is configured as {stage!r}, not Z812")
+            motors[axis] = motor
+
+        def read_position():
+            return {axis: float(Decimal.ToDouble(motors[axis].Position)) for axis in ("X", "Y")}
+
+        def move(x_mm, y_mm):
+            x_mm, y_mm = float(x_mm), float(y_mm)
+            if not all(math.isfinite(v) and 0 <= v <= TRAVEL_MM for v in (x_mm, y_mm)):
+                raise ValueError(f"X and Y must each be between 0 and {TRAVEL_MM} mm")
+            if not inside_target(x_mm, y_mm):
+                raise ValueError(
+                    f"Requested X={x_mm:.5f}, Y={y_mm:.5f} is outside the "
+                    f"target map (radius fraction {target_radius_fraction(x_mm, y_mm):.3f})"
+                )
+            for axis in ("X", "Y"):
+                if not motors[axis].Status.IsHomed:
+                    raise RuntimeError(f"{axis} is not homed")
+
+            current = read_position()
+            if not inside_target(current["X"], current["Y"]):
+                raise RuntimeError(
+                    f"Current X={current['X']:.5f}, Y={current['Y']:.5f} is outside the target; move refused"
+                )
+            planned = _plan_moves(current, {"X": x_mm, "Y": y_mm})
+            for axis, goal in planned:
+                # Recheck live positions so manual movement or a prior position
+                # error cannot make the next command leave the target.
+                current = read_position()
+                proposed = current.copy()
+                proposed[axis] = goal
+                if not inside_target(current["X"], current["Y"]) or not inside_target(proposed["X"], proposed["Y"]):
+                    raise RuntimeError("Motor position changed; next move would leave the target")
+                motors[axis].MoveTo(Decimal(goal), 60000)
+                current = read_position()
+                if not inside_target(current["X"], current["Y"]):
+                    raise RuntimeError("Reported motor position moved outside the target")
+            return current["X"], current["Y"]
+
+        yield move
 
