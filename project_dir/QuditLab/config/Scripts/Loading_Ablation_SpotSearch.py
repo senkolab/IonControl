@@ -28,14 +28,14 @@ DRY_RUN = False  # check names and print the candidate list; no motion, no pulse
 
 # Search area, in servo mm as read off Kinesis
 # Left unset on purpose: the script refuses to run until they are filled in.
-START_X_MM, START_Y_MM = 7.07 + 0.005, 6.04813
-WIDTH_X_MM, WIDTH_Y_MM = 0.01, 0.00  # full width of the search box, centered on the start point
-STEP_X_MM, STEP_Y_MM = 0.0001, 0.001  # manual searches have used 0.01 to 0.04 mm
+START_X_MM, START_Y_MM = 7.07, 6.012
+WIDTH_X_MM, WIDTH_Y_MM = 0.01, 0.01  # full width of the search box, centered on the start point
+STEP_X_MM, STEP_Y_MM = 0.001, 0.001  # manual searches have used 0.01 to 0.04 mm
 SKIP_RADIUS_MM = 0.0001  # skip points within this distance of a recorded attempt
-RETRY_ATTEMPTED = True  # True retries recorded points (motor hysteresis: same coordinates, maybe a different spot)
+RETRY_ATTEMPTED = False  # True retries recorded points (motor hysteresis: same coordinates, maybe a different spot)
 
 # Criterion
-THRESHOLD_COUNTS = 20.0  # mean counts per 100 ms gate above background
+THRESHOLD_COUNTS = 30.0  # mean counts per 100 ms gate above background
 
 # Names of the two saved scans (create them in the GUI, or change these to match)
 MEASURE_SCAN = "AblationSpotSearch_Measure"
