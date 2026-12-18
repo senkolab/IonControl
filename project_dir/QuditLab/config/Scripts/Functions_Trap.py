@@ -284,7 +284,7 @@ def CheckIonTrappedNoIsotopeCycle(yAvg, yStd, Count, Isotope, script_functions, 
         SetPMTBackground(yAvg, yStd, script_functions, bg=False)
         if Comm:
             os.system("C:/Users/ions/Documents/Beep.bat")
-            cmd = "start /wait cmd /k echo Ion trapped, with %f counts average. Total ablation pulses: %i."%tuple([yAvg*1000/yInt, Count])
+            cmd = "start cmd /k echo Ion trapped, with %f counts average. Total ablation pulses: %i."%tuple([yAvg*1000/yInt, Count])
             os.system(cmd)
     else:
         IonTrapped = False
@@ -346,7 +346,7 @@ def CheckIonTrappedWithBa138Check(yAvg, yStd, Count, Ba138Count, Isotope, script
         SetPMTBackground(yAvg, yStd, script_functions, bg=False)
         if Comm:
             os.system("C:/Users/ions/Documents/Beep.bat")
-            cmd = "start /wait cmd /k echo Ion trapped, with %f counts average. Total ablation pulses: %i. Total Ba138 positive checks: %i."%tuple([np.round(yAvg*1000/yInt), Count, Ba138Count])
+            cmd = "start cmd /k echo Ion trapped, with %f counts average. Total ablation pulses: %i. Total Ba138 positive checks: %i."%tuple([np.round(yAvg*1000/yInt), Count, Ba138Count])
             os.system(cmd)
     else:
         IonTrapped = False
