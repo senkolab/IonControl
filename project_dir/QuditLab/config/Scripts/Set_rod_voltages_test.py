@@ -1,16 +1,16 @@
 #Set_rod_voltages_test.py created 2026-09-29 11:04:44.253123
 #script_functions = (getGlobal, setGlobal, setScan, startScan, stopScan, getAllData)
 import numpy as np
-comm_voltage = 0.475
+comm_voltage = 0.464
 
 
 #1762nm Coupling Co-ords for MMC
-Push_Vertical_Down = -0.05
-Push_Vertical_Up = 0.05
+Push_Vertical_Down = -0.043
+Push_Vertical_Up = 0.043
 
 # Camera Position Co-ords fpor MMC (increase up to push it up)
-Push_Horizontal_Up = 0.075
-Push_Horizontal_Down = -0.075
+Push_Horizontal_Up = 0.079
+Push_Horizontal_Down = -0.079
 
 
 Squeeze_1_4_V = 0.5

@@ -55,7 +55,7 @@ dt_string = datetime.datetime.now().strftime("%Y%m%d_%H%M")
 
 line_trigger = True
 
-transition = ["S", 2, 0, "S", 1, 0]  # [S, F=2 mF, S, F=1 mF]
+transition = ["S", 2, 1, "S", 1, 0]  # [S, F=2 mF, S, F=1 mF]
 raman_wait_gate = 0  # 1 = Raman on during the Ramsey wait (RamanAOM1, DO channel 16), 0 = off
 
 # pulse_program = "Microwave_Calibration_NBOP_Ba137"
@@ -89,21 +89,23 @@ f0, pi_time_0 = 8037.750920, 34.475  # Clock transition, mF 0 to 0
 # Measured centres in MHz. Leave a transition out to use its predicted value.
 # Use the light-shifted (Raman-on) centre when raman_wait_gate = 1.
 frequency_overrides_mhz = {
-    ("S", 2, 0, "S", 1, 0): 8037.7501,  # previous hard-coded clock centre
-    ("S", 2, 2, "S", 1, 1): 8046.473089,
+    ("S", 2, 0, "S", 1, 0): 8037.750457,  # previous hard-coded clock centre
+    ("S", 2, 1, "S", 1, 0): 8040.655893,
+    ("S", 2, 2, "S", 1, 1): 8046.467337,
 }
 centre_freq = frequency_overrides_mhz.get(tuple(transition))
 if centre_freq is None:
     centre_freq = get_transition_frequency_MW(transition, fu=fu, fl=fl, f0=f0)
-detuning = 0.005 # MHz
+detuning = 0.000_5 # MHz
 
 set_freq = centre_freq - detuning
 
 # Measured pi times in us. Leave a transition out to use its predicted value.
 # latency-free expected pi time
 pi_time_overrides_us = {
-    ("S", 2, 0, "S", 1, 0): 44.1,  # previous hard-coded clock pi time
-    ("S", 2, 2, "S", 1, 1): 20.62,  # from Microwave_FrequencyPiTimeCalibration.py
+    ("S", 2, 0, "S", 1, 0): 47.466,  # previous hard-coded clock pi time
+    ("S", 2, 1, "S", 1, 0): 34.582,
+    ("S", 2, 2, "S", 1, 1): 23.084,  # from Microwave_FrequencyPiTimeCalibration.py
 }
 MicrowavePulseTime = pi_time_overrides_us.get(tuple(transition))  # in us
 if MicrowavePulseTime is None:
@@ -111,9 +113,9 @@ if MicrowavePulseTime is None:
 # Dead time at the start of every microwave pulse: the drive reaches the ion this long after the pulse starts.
 # Fitted start delay of the [S,2,2,S,1,1] pulse-time scan on 2026-12-03: 4.99 +/- 0.49 us (clock 2026-12-02: 5.2 us).
 # Set to 0 to program pulses without the correction.
-microwave_latency_us = 5.2
+microwave_latency_us = 0.36
 pi_over_2_time = MicrowavePulseTime / 2 + microwave_latency_us  # pi times above are drive rotation times, without latency
-pi_over_2_time = 25.1 # hack
+#pi_over_2_time = 25.1 # hack
 # Shelving transitions are indexed by the F=2 mF plus two (from Microwave_FrequencyPiTimeCalibration.py)
 list_of_shelving = [
     [[-2, 4, -4], [-2, 3, -3], [-2, 3, -2]],
@@ -129,7 +131,7 @@ raman_name = "Raman_on" if raman_wait_gate else "Raman_off"
 
 start_time = 0
 stop_time = start_time + 10000
-time_step = 20
+time_step = 150
 
 f_offset_index = [0, 2, 0]
 f_upper_index = [0, 4, -2]

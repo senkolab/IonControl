@@ -56,7 +56,7 @@ detunings = [0]
 s12_level = probe_trans[0][0]
 
 stop_time = 1700.1
-start_time = 250 # SET TO 0.1 FOR FULL SCAN
+start_time = 0.1 # SET TO 0.1 FOR FULL SCAN
 time_step = 250
 
 f_offset = float(getGlobal('f_offset'))
